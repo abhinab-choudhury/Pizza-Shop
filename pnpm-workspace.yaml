@@ -1,5 +1,6 @@
 # Only the TypeScript services and shared packages; Python services use uv instead
 packages:
+  - "services"
   - "services/*"
   - "packages/*"
   - "apps/*"

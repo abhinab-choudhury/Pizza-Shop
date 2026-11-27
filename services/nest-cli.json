@@ -1,0 +1,65 @@
+{
+  "monorepo": true,
+  "root": "catalog",
+  "sourceRoot": "catalog/src",
+  "compilerOptions": {
+    "builder": "rspack",
+    "tsConfigPath": "catalog/tsconfig.app.json"
+  },
+  "projects": {
+    "catalog": {
+      "type": "application",
+      "root": "catalog",
+      "entryFile": "main",
+      "sourceRoot": "catalog/src",
+      "compilerOptions": {
+        "tsConfigPath": "catalog/tsconfig.app.json"
+      }
+    },
+    "gateway": {
+      "type": "application",
+      "root": "gateway",
+      "entryFile": "main",
+      "sourceRoot": "gateway/src",
+      "compilerOptions": {
+        "tsConfigPath": "gateway/tsconfig.app.json"
+      }
+    },
+    "kitchen": {
+      "type": "application",
+      "root": "kitchen",
+      "entryFile": "main",
+      "sourceRoot": "kitchen/src",
+      "compilerOptions": {
+        "tsConfigPath": "kitchen/tsconfig.app.json"
+      }
+    },
+    "notification": {
+      "type": "application",
+      "root": "notification",
+      "entryFile": "main",
+      "sourceRoot": "notification/src",
+      "compilerOptions": {
+        "tsConfigPath": "notification/tsconfig.app.json"
+      }
+    },
+    "order": {
+      "type": "application",
+      "root": "order",
+      "entryFile": "main",
+      "sourceRoot": "order/src",
+      "compilerOptions": {
+        "tsConfigPath": "order/tsconfig.app.json"
+      }
+    },
+    "payment": {
+      "type": "application",
+      "root": "payment",
+      "entryFile": "main",
+      "sourceRoot": "payment/src",
+      "compilerOptions": {
+        "tsConfigPath": "payment/tsconfig.app.json"
+      }
+    }
+  }
+}

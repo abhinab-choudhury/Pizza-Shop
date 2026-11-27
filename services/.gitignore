@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Local environment files; keep the shareable template.
+.env
+.env.*
+!.env.template
