@@ -1,7 +1,5 @@
 # Only the TypeScript services and shared packages; Python services use uv instead
 packages:
-  - "services/gateway"
-  - "services/order"
-  - "services/payment"
-  - "services/delivery"
+  - "services/*"
   - "packages/*"
+  - "apps/*"
