@@ -2,10 +2,16 @@
 services:
   rabbitmq:
     image: rabbitmq:3-management          # management UI on :15672
-    ports: ["5672:5672", "15672:15672"]
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+     - app-network
     environment:
-      RABBITMQ_DEFAULT_USER: pizza
-      RABBITMQ_DEFAULT_PASS: pizza
+      RABBITMQ_DEFAULT_USER: myuser
+      RABBITMQ_DEFAULT_PASS: mypassword
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:                          # lets services wait with depends_on: condition: service_healthy
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -14,26 +20,53 @@ services:
 
   postgres:
     image: postgres:16
-    ports: ["5432:5432"]
+    container_name: "cloud-kitchen"
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    networks:
+     - app-network
     environment:
-      POSTGRES_PASSWORD: pizza
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: mypassword
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres/init-dbs.sql:/docker-entrypoint-initdb.d/init-dbs.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -U myuser"]
+      interval: 10s
+      timeout: 5s
       retries: 10
 
-  mongo:
-    image: mongo:7
-    ports: ["27017:27017"]
-    volumes: [mongodata:/data/db]
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
-      interval: 10s
-      retries: 10
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: keycloak-server
+    restart: unless-stopped
+    command: start-dev
+    ports:
+      - "8080:8080"
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloaks
+      KC_DB_USERNAME: keycloak_user
+      KC_DB_PASSWORD: keycloak_password
+      KC_BOOTSTRAP_ADMIN_USERNAME: guest
+      KC_BOOTSTRAP_ADMIN_PASSWORD: guest
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./providers:/opt/keycloak/providers   # Mount custom plugins/JARs here
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app-network
 
 volumes:
   pgdata:
-  mongodata:
+  rabbitmq_data:
+
+networks:
+  app-network:
+    driver: bridge
