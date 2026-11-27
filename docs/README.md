@@ -8,6 +8,7 @@ Build an open-source cloud-kitchen product while learning Kotlin Multiplatform a
 2. Follow the [implementation tutorial](guides/implementation.md) chapter by chapter. It includes the build sequence, manual checkpoints, and the final automated testing campaign.
 3. Record what you learn in the [learning log](learning-log.md).
 4. Record major choices using the [decision template](decisions/0000-template.md).
+5. Use the [development tooling guide](guides/development-tooling.md) for formatting, linting, and the pre-commit hook.
 
 These documents describe the intended implementation, not a claim that all features are built or production-validated.
 

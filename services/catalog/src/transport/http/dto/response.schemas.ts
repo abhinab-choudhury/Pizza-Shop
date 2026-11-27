@@ -1,12 +1,14 @@
 import { z } from 'zod';
 
+const uuid = z.uuid();
+
 const timestamps = {
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 };
 
 const catalogItemFields = {
-  id: z.string(),
+  id: uuid.meta({ description: 'Menu item id (UUID)' }),
   brandId: z.string(),
   name: z.string(),
   description: z.string().nullable(),
@@ -17,13 +19,27 @@ const catalogItemFields = {
   ...timestamps,
 };
 
-export const catalogItemResponseSchema = z
-  .object(catalogItemFields)
-  .meta({ id: 'CatalogItem' });
+export const catalogItemResponseSchema = z.object(catalogItemFields).meta({
+  id: 'CatalogItem',
+  examples: [
+    {
+      id: 'a0b30b1d-3108-4aba-af19-71a321b17159',
+      brandId: 'brand_1',
+      name: 'Paneer bowl',
+      description: 'Bowl with paneer and rice',
+      currency: 'INR',
+      priceMinor: 14900,
+      published: true,
+      version: 2,
+      createdAt: '2026-11-27T06:46:24.938Z',
+      updatedAt: '2026-11-27T06:46:25.075Z',
+    },
+  ],
+});
 
 export const catalogVariantResponseSchema = z
   .object({
-    id: z.string(),
+    id: uuid,
     name: z.string(),
     priceMinor: z.number().int().nonnegative(),
   })
@@ -31,7 +47,7 @@ export const catalogVariantResponseSchema = z
 
 export const catalogModifierResponseSchema = z
   .object({
-    id: z.string(),
+    id: uuid,
     name: z.string(),
     priceDeltaMinor: z.number().int(),
   })
@@ -39,7 +55,7 @@ export const catalogModifierResponseSchema = z
 
 export const catalogModifierGroupResponseSchema = z
   .object({
-    id: z.string(),
+    id: uuid,
     name: z.string(),
     minSelections: z.number().int().nonnegative(),
     maxSelections: z.number().int().positive(),
@@ -54,23 +70,69 @@ export const catalogItemDetailResponseSchema = z
     variants: z.array(catalogVariantResponseSchema),
     modifierGroups: z.array(catalogModifierGroupResponseSchema),
   })
-  .meta({ id: 'CatalogItemDetail' });
+  .meta({
+    id: 'CatalogItemDetail',
+    examples: [
+      {
+        id: 'a0b30b1d-3108-4aba-af19-71a321b17159',
+        brandId: 'brand_1',
+        name: 'Paneer bowl',
+        description: 'Bowl with paneer and rice',
+        currency: 'INR',
+        priceMinor: 14900,
+        published: true,
+        version: 2,
+        createdAt: '2026-11-27T06:46:24.938Z',
+        updatedAt: '2026-11-27T06:46:25.075Z',
+        variants: [
+          {
+            id: 'faba4ab1-af10-4888-935f-b28a728cb565',
+            name: 'Regular',
+            priceMinor: 14900,
+          },
+        ],
+        modifierGroups: [
+          {
+            id: '01a3b9dd-a33c-4478-9411-fd872d33490e',
+            name: 'Extra toppings',
+            minSelections: 0,
+            maxSelections: 2,
+            required: false,
+            modifiers: [
+              {
+                id: 'ea3b239b-4173-448a-a2ae-b6299f9bc483',
+                name: 'Extra cheese',
+                priceDeltaMinor: 5000,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
 
 export const errorResponseSchema = z
   .object({
     error: z.object({
-      code: z.enum([
-        'VALIDATION_ERROR',
-        'NOT_FOUND',
-        'CONFLICT',
-        'INTERNAL_ERROR',
-      ]),
+      code: z.enum(['VALIDATION_ERROR', 'NOT_FOUND', 'CONFLICT', 'INTERNAL_ERROR']),
       message: z.string(),
       requestId: z.string(),
       details: z.array(z.string()).optional(),
     }),
   })
-  .meta({ id: 'ErrorResponse' });
+  .meta({
+    id: 'ErrorResponse',
+    examples: [
+      {
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Bad Request Exception',
+          requestId: 'abc-123',
+          details: ['priceMinor: Too small: expected number to be >=0'],
+        },
+      },
+    ],
+  });
 
 export const healthResponseSchema = z
   .object({ status: z.literal('ok') })

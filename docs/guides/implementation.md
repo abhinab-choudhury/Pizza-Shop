@@ -1,6 +1,6 @@
 # Build a cloud-kitchen platform while learning KMP and microservices
 
-Updated: 2026-11-24. Audience: a developer building their first serious distributed product.
+Updated: 2026-11-27. Audience: a developer building their first serious distributed product.
 
 This is a guided implementation tutorial, not a generated working application. Work through one chapter at a time. The goal is a self-hostable product an owner can brand, populate with food, and use to receive and fulfil orders.
 
@@ -12,18 +12,18 @@ You can reserve the full automated testing campaign for the final chapters. Duri
 
 ### Stack for this tutorial
 
-| Part | Choice | What it teaches |
-|---|---|---|
-| Monorepo | pnpm workspaces + Turborepo; Gradle for Kotlin | Coordinated changes without sharing service internals |
-| Backend services | NestJS + TypeScript throughout | Dependency injection, clean boundaries, HTTP APIs, workers |
-| Database | PostgreSQL; one database and user per service | Transactions, constraints, migrations, isolation |
-| Data access | Drizzle ORM over `pg`; generated SQL migrations | Typed queries without hiding SQL, transactions, or constraints |
-| Messaging | RabbitMQ through `amqplib` wrapped in Nest providers | Publisher confirms, acknowledgements, routing, retries |
-| Apps | KMP + Compose Multiplatform + Ktor client | Shared logic/UI and native platform integration |
-| Public website and owner dashboard | Next.js + TypeScript | Server-rendered storefront and browser administration |
-| Authentication | Keycloak using OIDC Authorization Code + PKCE | Standards-based identity and resource authorization |
-| Local/initial hosting | Docker Compose; HTTPS reverse proxy | Reproducible deployment and operating services |
-| Final tests | Jest, Supertest, Testcontainers, Playwright, kotlin.test, k6 | Behavior, integration, UI, failures, and measured capacity |
+| Part                               | Choice                                                       | What it teaches                                                |
+| ---------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------- |
+| Monorepo                           | pnpm workspaces + Turborepo; Gradle for Kotlin               | Coordinated changes without sharing service internals          |
+| Backend services                   | NestJS + TypeScript throughout                               | Dependency injection, clean boundaries, HTTP APIs, workers     |
+| Database                           | PostgreSQL; one database and user per service                | Transactions, constraints, migrations, isolation               |
+| Data access                        | Drizzle ORM over `pg`; generated SQL migrations              | Typed queries without hiding SQL, transactions, or constraints |
+| Messaging                          | RabbitMQ through `amqplib` wrapped in Nest providers         | Publisher confirms, acknowledgements, routing, retries         |
+| Apps                               | KMP + Compose Multiplatform + Ktor client                    | Shared logic/UI and native platform integration                |
+| Public website and owner dashboard | Next.js + TypeScript                                         | Server-rendered storefront and browser administration          |
+| Authentication                     | Keycloak using OIDC Authorization Code + PKCE                | Standards-based identity and resource authorization            |
+| Local/initial hosting              | Docker Compose; HTTPS reverse proxy                          | Reproducible deployment and operating services                 |
+| Final tests                        | Jest, Supertest, Testcontainers, Playwright, kotlin.test, k6 | Behavior, integration, UI, failures, and measured capacity     |
 
 These are choices suited to this learning path, not universal winners. This tutorial standardizes the backend on NestJS and PostgreSQL, as described in the [architecture](../architecture.md). You asked for the freedom to start fresh: learn distributed techniques before adding Python/Hono framework differences. Direct SQL makes transactions and locking visible. Managed identity avoids turning the project into a password-security implementation exercise.
 
@@ -178,14 +178,16 @@ Example public DTO:
 
 ```json
 {
-  "id": "item_001",
+  "id": "a0b30b1d-3108-4aba-af19-71a321b17159",
   "name": "Paneer bowl",
   "priceMinor": 14900,
   "currency": "INR"
 }
 ```
 
-Document the HTTP contract in OpenAPI and validate request/response examples. Clients should not receive database entities directly. Generate the contract instead of hand-writing it: the Nest controllers already validate requests with Zod, and Zod 4 exposes Standard JSON Schema, so `pnpm --filter @kitchen/services generate:openapi` writes `contracts/openapi/catalog.yaml` from those schemas plus the response schemas in `services/catalog/src/transport/http/dto/response.schemas.ts`. Treat the generated file as a build artifact and regenerate it whenever a route or schema changes.
+Catalog item IDs are UUIDs. The OpenAPI document served by the service shows `format: uuid` and a UUID example for every `/items/{id}` path parameter and for IDs in responses. The Swagger UI example comes from `itemIdExample`, shared by the Zod schema and the explicit `@ApiParam` decorators, so the UI cannot fall back to an older string placeholder. The HTTP layer rejects a non-UUID `/items/{id}` with `400 VALIDATION_ERROR` before it reaches a use case.
+
+Document the HTTP contract in OpenAPI and validate request/response examples. Clients should not receive database entities directly. The Nest controllers validate requests with Zod, and Zod 4 exposes Standard JSON Schema, so the live Swagger document is derived from those schemas plus the response schemas in `services/catalog/src/transport/http/dto/response.schemas.ts`. Add examples with Zod's `.meta({ examples: [...] })`; they land in the served schema under `examples`. The controller declares `@ApiBody`, `@ApiParam`, and `@ApiQuery` explicitly so document generation does not depend on a runner emitting decorator metadata. Zod emits reusable schemas as JSON Schema `definitions`, but Swagger UI resolves `$ref` against the document root, so `patchDocumentOnRequest` moves them into `components.schemas` and rewrites references. In non-production environments the service serves Swagger UI at `/`; download the current contract from `/openapi.json` or `/openapi.yaml` when a client generator needs it.
 
 **Checkpoint:** create an item, restart the service, fetch it, and reject a negative price. Keep mutation routes local until authentication is wired in Chapter 4.
 
@@ -473,20 +475,20 @@ Use Jest for backend domain tests and `kotlin.test` for shared app logic. Cover 
 
 Use Testcontainers with actual PostgreSQL and RabbitMQ. Run migrations into clean instances. Do not replace transaction/locking behavior with mocks.
 
-| Scenario | Required assertion |
-|---|---|
-| 20 concurrent submissions with one idempotency key | Exactly one order; identical result returned to callers |
-| Same key, different body | Conflict; original order unchanged |
-| Concurrent reservations exceeding capacity | Successful reservations never exceed configured capacity |
-| Duplicate delivery of one message | One committed business effect |
-| Crash after DB commit, before acknowledgement | Redelivery produces no duplicate effect |
-| Broker down during order creation | Order/outbox persist; workflow completes after recovery |
-| Publisher crashes after broker confirm | Duplicate publish is harmless |
-| Invalid or exhausted message | Dead-letter record exists and alert is observable |
-| Payment success after cancellation | Order remains cancelled; refund attempt is durable |
-| Provider timeout after accepting charge | Reconciliation resolves one charge without blind retry |
-| Duplicate refund command | One refund operation/reference |
-| Two staff actions race | One valid state transition wins; stale action is rejected |
+| Scenario                                           | Required assertion                                        |
+| -------------------------------------------------- | --------------------------------------------------------- |
+| 20 concurrent submissions with one idempotency key | Exactly one order; identical result returned to callers   |
+| Same key, different body                           | Conflict; original order unchanged                        |
+| Concurrent reservations exceeding capacity         | Successful reservations never exceed configured capacity  |
+| Duplicate delivery of one message                  | One committed business effect                             |
+| Crash after DB commit, before acknowledgement      | Redelivery produces no duplicate effect                   |
+| Broker down during order creation                  | Order/outbox persist; workflow completes after recovery   |
+| Publisher crashes after broker confirm             | Duplicate publish is harmless                             |
+| Invalid or exhausted message                       | Dead-letter record exists and alert is observable         |
+| Payment success after cancellation                 | Order remains cancelled; refund attempt is durable        |
+| Provider timeout after accepting charge            | Reconciliation resolves one charge without blind retry    |
+| Duplicate refund command                           | One refund operation/reference                            |
+| Two staff actions race                             | One valid state transition wins; stale action is rejected |
 
 For crash boundaries, add test-only failpoints enabled only in test builds/environments. Synchronize on committed state/log signals instead of arbitrary sleeps. Each test uses isolated identifiers and cleans up resources.
 

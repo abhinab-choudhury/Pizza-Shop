@@ -10,11 +10,11 @@
     "start:dev": "nest start --watch",
     "test": "vitest run",
     "test:e2e": "vitest run --config vitest.config.e2e.ts",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "build:catalog": "nest build catalog",
     "dev:catalog": "nest start catalog --watch",
     "generate:catalog": "drizzle-kit generate --config drizzle.config.ts",
-    "generate:openapi": "tsx catalog/src/generate-openapi.ts",
     "migrate:catalog": "drizzle-kit migrate --config drizzle.config.ts",
     "studio:catalog": "drizzle-kit studio --config drizzle.config.ts",
     "dev:gateway": "nest start gateway --watch",
@@ -49,11 +49,9 @@
     "fork-ts-checker-webpack-plugin": "^9.1.0",
     "supertest": "^7.0.0",
     "tsconfig-paths-webpack-plugin": "^4.2.0",
-    "tsx": "^4.23.15",
     "typescript": "6.0.3",
     "vite": "8.3.8",
     "vitest": "4.1.12",
-    "webpack-node-externals": "^3.0.0",
-    "yaml": "^2.9.1"
+    "webpack-node-externals": "^3.0.0"
   }
 }

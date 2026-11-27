@@ -1,17 +1,11 @@
+import { Body, Controller, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  Patch,
-  Post,
-  Put,
-  Query,
-} from '@nestjs/common';
-import {
+  ApiBody,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -25,6 +19,7 @@ import {
   brandIdSchema,
   compositionSchema,
   createItemSchema,
+  itemIdExample,
   itemIdSchema,
   publishItemSchema,
   updateItemSchema,
@@ -44,6 +39,8 @@ import {
 
 const itemDocument = toOpenApiSchema(catalogItemResponseSchema);
 const itemDetailDocument = toOpenApiSchema(catalogItemDetailResponseSchema);
+const itemIdDocument = toOpenApiSchema(itemIdSchema, 'input');
+const brandIdDocument = toOpenApiSchema(brandIdSchema, 'input');
 
 @ApiTags('catalog')
 @Controller()
@@ -59,6 +56,7 @@ export class CatalogController {
 
   @Get('menu')
   @ApiOperation({ summary: 'List menu items for a brand' })
+  @ApiQuery({ name: 'brandId', required: true, schema: brandIdDocument })
   @ApiOkResponse({
     description: 'Menu items for the requested brand',
     schema: toOpenApiSchema(catalogItemResponseSchema.array()),
@@ -70,6 +68,7 @@ export class CatalogController {
 
   @Post('items')
   @ApiOperation({ summary: 'Create a menu item' })
+  @ApiBody({ required: true, schema: toOpenApiSchema(createItemSchema, 'input') })
   @ApiCreatedResponse({ description: 'Created menu item', schema: itemDocument })
   @ApiResponse(apiBadRequest)
   create(@Body({ schema: createItemSchema }) body: CreateItemBody) {
@@ -78,6 +77,13 @@ export class CatalogController {
 
   @Patch('items/:id')
   @ApiOperation({ summary: 'Update a menu item with optimistic concurrency' })
+  @ApiParam({
+    name: 'id',
+    required: true,
+    schema: itemIdDocument,
+    example: itemIdExample,
+  })
+  @ApiBody({ required: true, schema: toOpenApiSchema(updateItemSchema, 'input') })
   @ApiOkResponse({ description: 'Updated menu item', schema: itemDocument })
   @ApiResponse(apiBadRequest)
   @ApiResponse(apiNotFound)
@@ -92,6 +98,13 @@ export class CatalogController {
 
   @Post('items/:id/publish')
   @ApiOperation({ summary: 'Publish or unpublish a menu item' })
+  @ApiParam({
+    name: 'id',
+    required: true,
+    schema: itemIdDocument,
+    example: itemIdExample,
+  })
+  @ApiBody({ required: true, schema: toOpenApiSchema(publishItemSchema, 'input') })
   @ApiOkResponse({ description: 'Updated menu item', schema: itemDocument })
   @ApiResponse(apiBadRequest)
   @ApiResponse(apiNotFound)
@@ -105,6 +118,12 @@ export class CatalogController {
 
   @Get('items/:id')
   @ApiOperation({ summary: 'Get a menu item with its composition' })
+  @ApiParam({
+    name: 'id',
+    required: true,
+    schema: itemIdDocument,
+    example: itemIdExample,
+  })
   @ApiOkResponse({
     description: 'Menu item with variants and modifier groups',
     schema: itemDetailDocument,
@@ -118,6 +137,13 @@ export class CatalogController {
   @ApiOperation({
     summary: 'Replace variants and modifier groups in one transaction',
   })
+  @ApiParam({
+    name: 'id',
+    required: true,
+    schema: itemIdDocument,
+    example: itemIdExample,
+  })
+  @ApiBody({ required: true, schema: toOpenApiSchema(compositionSchema, 'input') })
   @ApiOkResponse({
     description: 'Menu item with variants and modifier groups',
     schema: itemDetailDocument,

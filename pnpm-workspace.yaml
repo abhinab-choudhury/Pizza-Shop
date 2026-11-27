@@ -1,9 +1,9 @@
 # Only the TypeScript services and shared packages; Python services use uv instead
 packages:
-  - "services"
-  - "services/*"
-  - "packages/*"
-  - "apps/*"
+  - 'services'
+  - 'services/*'
+  - 'packages/*'
+  - 'apps/*'
 
 allowBuilds:
   '@scarf/scarf': false
@@ -11,3 +11,4 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - '@nestjs/swagger@12.1.3'
+  - eslint-config-prettier@10.1.9

@@ -1,0 +1,15 @@
+node_modules
+.agents
+dist
+.next
+.turbo
+build
+.gradle
+.venv
+coverage
+pnpm-lock.yaml
+services/catalog/drizzle/meta
+client/**
+.env
+.env.*
+apps/*/next-env.d.ts

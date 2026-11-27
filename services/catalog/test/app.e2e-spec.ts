@@ -1,7 +1,4 @@
-import {
-  INestApplication,
-  StandardSchemaValidationPipe,
-} from '@nestjs/common';
+import { INestApplication, StandardSchemaValidationPipe } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
@@ -24,9 +21,13 @@ import { AllExceptionsFilter } from '../src/transport/http/filters/all-exception
 import { RequestIdInterceptor } from '../src/transport/http/interceptors/request-id.interceptor.js';
 import { RequestLoggingInterceptor } from '../src/transport/http/interceptors/request-logging.interceptor.js';
 
+const ITEM_ID = 'a0b30b1d-3108-4aba-af19-71a321b17159';
+const VARIANT_ID = 'faba4ab1-af10-4888-935f-b28a728cb565';
+const MISSING_ITEM_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
 function makeItem(overrides: Partial<CatalogItem> = {}): CatalogItem {
   return {
-    id: 'item_1',
+    id: ITEM_ID,
     brandId: 'brand_1',
     name: 'Paneer bowl',
     description: null,
@@ -40,12 +41,10 @@ function makeItem(overrides: Partial<CatalogItem> = {}): CatalogItem {
   };
 }
 
-function makeDetail(
-  overrides: Partial<CatalogItemDetail> = {},
-): CatalogItemDetail {
+function makeDetail(overrides: Partial<CatalogItemDetail> = {}): CatalogItemDetail {
   return {
     ...makeItem(),
-    variants: [{ id: 'variant_1', name: 'Regular', priceMinor: 14900 }],
+    variants: [{ id: VARIANT_ID, name: 'Regular', priceMinor: 14900 }],
     modifierGroups: [],
     ...overrides,
   };
@@ -92,27 +91,18 @@ describe('Catalog (e2e)', () => {
     app = moduleFixture.createNestApplication();
 
     app.useGlobalPipes(new StandardSchemaValidationPipe());
-    app.useGlobalInterceptors(
-      new RequestIdInterceptor(),
-      new RequestLoggingInterceptor(),
-    );
+    app.useGlobalInterceptors(new RequestIdInterceptor(), new RequestLoggingInterceptor());
     app.useGlobalFilters(new AllExceptionsFilter());
 
     await app.init();
   });
 
   it('/healthz (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/healthz')
-      .expect(200)
-      .expect({ status: 'ok' });
+    return request(app.getHttpServer()).get('/healthz').expect(200).expect({ status: 'ok' });
   });
 
   it('/readyz (GET)', () => {
-    return request(app.getHttpServer())
-      .get('/readyz')
-      .expect(200)
-      .expect({ status: 'ready' });
+    return request(app.getHttpServer()).get('/readyz').expect(200).expect({ status: 'ready' });
   });
 
   it('POST /items returns a stable validation error', async () => {
@@ -132,25 +122,29 @@ describe('Catalog (e2e)', () => {
   });
 
   it('GET /items/:id returns 404 for a missing item', () => {
-    return request(app.getHttpServer()).get('/items/missing').expect(404);
+    return request(app.getHttpServer()).get(`/items/${MISSING_ITEM_ID}`).expect(404);
+  });
+
+  it('GET /items/:id rejects a non-UUID id', async () => {
+    const response = await request(app.getHttpServer()).get('/items/missing').expect(400);
+
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
   });
 
   it('GET /items/:id returns the composition', async () => {
     detailItem = makeDetail();
 
-    const response = await request(app.getHttpServer())
-      .get('/items/item_1')
-      .expect(200);
+    const response = await request(app.getHttpServer()).get(`/items/${ITEM_ID}`).expect(200);
 
     expect(response.body.variants).toEqual([
-      { id: 'variant_1', name: 'Regular', priceMinor: 14900 },
+      { id: VARIANT_ID, name: 'Regular', priceMinor: 14900 },
     ]);
     expect(response.body.modifierGroups).toEqual([]);
   });
 
   it('PUT /items/:id/composition rejects invalid selection bounds', async () => {
     const response = await request(app.getHttpServer())
-      .put('/items/item_1/composition')
+      .put(`/items/${ITEM_ID}/composition`)
       .send({
         version: 1,
         variants: [{ name: 'Regular', priceMinor: 14900 }],
@@ -173,7 +167,7 @@ describe('Catalog (e2e)', () => {
     existingItem = makeItem();
 
     const response = await request(app.getHttpServer())
-      .put('/items/item_1/composition')
+      .put(`/items/${ITEM_ID}/composition`)
       .send({
         version: 1,
         variants: [{ name: 'Regular', priceMinor: 14900 }],
@@ -188,7 +182,7 @@ describe('Catalog (e2e)', () => {
     replaceResult = makeDetail({ version: 2 });
 
     const response = await request(app.getHttpServer())
-      .put('/items/item_1/composition')
+      .put(`/items/${ITEM_ID}/composition`)
       .send({
         version: 1,
         variants: [{ name: 'Regular', priceMinor: 14900 }],
