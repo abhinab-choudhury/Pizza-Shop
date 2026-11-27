@@ -17,7 +17,7 @@ You can reserve the full automated testing campaign for the final chapters. Duri
 | Monorepo | pnpm workspaces + Turborepo; Gradle for Kotlin | Coordinated changes without sharing service internals |
 | Backend services | NestJS + TypeScript throughout | Dependency injection, clean boundaries, HTTP APIs, workers |
 | Database | PostgreSQL; one database and user per service | Transactions, constraints, migrations, isolation |
-| Data access | `pg` with parameterized SQL; SQL migration files | How data consistency actually works |
+| Data access | Drizzle ORM over `pg`; generated SQL migrations | Typed queries without hiding SQL, transactions, or constraints |
 | Messaging | RabbitMQ through `amqplib` wrapped in Nest providers | Publisher confirms, acknowledgements, routing, retries |
 | Apps | KMP + Compose Multiplatform + Ktor client | Shared logic/UI and native platform integration |
 | Public website and owner dashboard | Next.js + TypeScript | Server-rendered storefront and browser administration |
@@ -163,12 +163,14 @@ tests/
 
 Build in this order:
 
-1. Migration for `menu_items`: ID, brand ID, name, description, currency, price in minor units, published flag, version, timestamps.
-2. Repository methods using parameterized SQL. Never concatenate request values into SQL.
+1. Define `menu_items` as a Drizzle `pgTable` in TypeScript: ID, brand ID, name, description, currency, price in minor units, published flag, version, timestamps. Generate the SQL migration with `drizzle-kit` and read it before applying.
+2. Repository methods use Drizzle's typed queries, plus `sql` expressions for explicit updates. Drizzle uses `pg` parameterization underneath; never concatenate request values into SQL.
 3. `GET /healthz` for process liveness and `GET /readyz` for database readiness.
 4. `POST /items`, `PATCH /items/:id`, and `GET /menu?brandId=...`.
 5. Global input validation, stable error responses, request IDs, and structured logs.
 6. Add variants and modifier groups only after plain items work.
+
+Migrations live in `services/catalog/drizzle`. Generate them with `pnpm --filter @kitchen/services generate:catalog` and apply them with `pnpm --filter @kitchen/services migrate:catalog`; run migrations as a release step rather than at service boot when more than one instance may start.
 
 Use integer minor units: INR 149.00 is `14900`, never `149.00` in floating-point arithmetic. Choose bounded numeric storage/types and validate overflow; JavaScript numbers do not represent arbitrary-size integers exactly.
 
@@ -183,7 +185,7 @@ Example public DTO:
 }
 ```
 
-Document the HTTP contract in OpenAPI and validate request/response examples. Clients should not receive database entities directly.
+Document the HTTP contract in OpenAPI and validate request/response examples. Clients should not receive database entities directly. Generate the contract instead of hand-writing it: the Nest controllers already validate requests with Zod, and Zod 4 exposes Standard JSON Schema, so `pnpm --filter @kitchen/services generate:openapi` writes `contracts/openapi/catalog.yaml` from those schemas plus the response schemas in `services/catalog/src/transport/http/dto/response.schemas.ts`. Treat the generated file as a build artifact and regenerate it whenever a route or schema changes.
 
 **Checkpoint:** create an item, restart the service, fetch it, and reject a negative price. Keep mutation routes local until authentication is wired in Chapter 4.
 
@@ -539,6 +541,8 @@ Use the documentation matching your pinned versions. This guide supplies the seq
 - [KMP quickstart](https://kotlinlang.org/docs/multiplatform/quickstart.html): generated project and toolchain setup.
 - [Ktor with KMP](https://ktor.io/docs/full-stack-development-with-kotlin-multiplatform.html): shared networking and platform engines.
 - [NestJS documentation](https://docs.nestjs.com/): modules, controllers, providers, validation, and testing.
+- [NestJS Drizzle integration](https://docs.nestjs.com/data/drizzle): injecting the database and managing its lifecycle.
+- [Drizzle ORM](https://orm.drizzle.team/docs/overview): schema, query builder, and migrations.
 - [node-postgres transactions](https://node-postgres.com/features/transactions): transaction connection handling.
 - [RabbitMQ confirms](https://www.rabbitmq.com/docs/confirms): publisher confirms versus consumer acknowledgements.
 - [RabbitMQ reliability](https://www.rabbitmq.com/docs/reliability): recovery and duplicate handling.

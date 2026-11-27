@@ -20,6 +20,7 @@
     ]
   },
   "include": [
+    "drizzle.config.ts",
     "*/src/**/*.ts",
     "*/test/**/*.ts"
   ],

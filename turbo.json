@@ -58,7 +58,9 @@
       "persistent": true,
       "passThroughEnv": [
         "NODE_ENV",
-        "CATALOG_PORT"
+        "CATALOG_PORT",
+        "CATALOG_POSTGRES_URL",
+        "CATALOG_DATABASE_URL"
       ]
     },
     "dev:gateway": {

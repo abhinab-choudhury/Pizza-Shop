@@ -4,3 +4,10 @@ packages:
   - "services/*"
   - "packages/*"
   - "apps/*"
+
+allowBuilds:
+  '@scarf/scarf': false
+  esbuild: true
+
+minimumReleaseAgeExclude:
+  - '@nestjs/swagger@12.1.3'

@@ -10,7 +10,7 @@
     "jsx": "react-jsx",
     "allowJs": true,
     "types": [
-      "bun"
+      "node"
     ],
 
     // Bundler mode
